@@ -1,0 +1,27 @@
+{
+  "name": "apirestful",
+  "version": "1.0.0",
+  "description": "Este projeto demonstra uma API RESTful desenvolvida com Node.js e TypeScript, seguindo boas práticas de tipagem, organização e segurança. O objetivo é mostrar como TypeScript pode ser utilizado para criar backends robustos e escaláveis.",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node src/server.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/uuid": "^10.0.0",
+    "express": "^5.1.0",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}

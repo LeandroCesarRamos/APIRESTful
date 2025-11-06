@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API RESTful with TypeScript - Task Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #23263a 0%, #181a20 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .btn-warning {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+        }
+
+        .tasks-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .task-item:hover {
+            transform: translateX(5px);
+        }
+
+        .task-item.completed {
+            border-left-color: #27ae60;
+            opacity: 0.7;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .task-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .task-actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .api-info {
+            grid-column: 1 / -1;
+            background: #e8f4f8;
+            border-left-color: #17a2b8;
+        }
+
+        .endpoint {
+            background: white;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .status {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #27ae60;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #e74c3c;
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 API RESTful with TypeScript</h1>
+            <p>Task Management System - Full Stack Demo</p>
+        </div>
+
+        <div class="content">
+            <!-- Task Creation Section -->
+            <div class="section">
+                <h2>📝 Create New Task</h2>
+                <div id="status" class="status"></div>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="title">Title:</label>
+                        <input type="text" id="title" name="title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Description:</label>
+                        <textarea id="description" name="description" rows="3" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">Create Task</button>
+                    <button type="button" class="btn" onclick="loadTasks()">🔄 Update List</button>
+                </form>
+            </div>
+
+            <!-- Seção de Lista de Tarefas -->
+            <div class="section">
+                <h2>📋 To-Do List</h2>
+                <div id="tasksList" class="tasks-list">
+                    <p>Loading tasks...</p>
+                </div>
+            </div>
+
+            <!-- Informações da API -->
+            <div class="section api-info">
+                <h2>🔗 API endpoints</h2>
+                <p><strong>Base URL:</strong> http://localhost:3000</p>
+                <div class="endpoint"><strong>GET</strong> /tasks - List all tasks</div>
+                <div class="endpoint"><strong>GET</strong> /tasks/:id - Search task by ID</div>
+                <div class="endpoint"><strong>POST</strong> /tasks - Create new task</div>
+                <div class="endpoint"><strong>PUT</strong> /tasks/:id - Update task</div>
+                <div class="endpoint"><strong>DELETE</strong> /tasks/:id - Delete task</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000';
+
+        // Function to show status
+        function showStatus(message, isError = false) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${isError ? 'error' : 'success'}`;
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Function to load tasks
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_BASE}/tasks`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayTasks(data.data);
+                } else {
+                    showStatus('Error loading tasks: ' + data.error, true);
+                }
+            } catch (error) {
+                showStatus('API connection error', true);
+            }
+        }
+
+        // Function to display tasks
+        function displayTasks(tasks) {
+            const tasksList = document.getElementById('tasksList');
+            
+            if (tasks.length === 0) {
+                tasksList.innerHTML = '<p>No tasks found.</p>';
+                return;
+            }
+
+            tasksList.innerHTML = tasks.map(task => `
+                <div class="task-item ${task.completed ? 'completed' : ''}">
+                    <div class="task-title">${task.title}</div>
+                    <div class="task-description">${task.description}</div>
+                    <div class="task-actions">
+                        <button class="btn btn-warning" onclick="toggleTask('${task.id}', ${!task.completed})">
+                            ${task.completed ? '↩️ Reopen' : '✅ Finish'}
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteTask('${task.id}')">🗑️ Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Function to create task
+        async function createTask(title, description) {
+            try {
+                const response = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ title, description })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('Task created successfully!');
+                    loadTasks();
+                    document.getElementById('taskForm').reset();
+                } else {
+                    showStatus('Error creating task: ' + data.error, true);
+                }
+            } catch (error) {
+                showStatus('API connection error', true);
+            }
+        }
+
+        // Function to change task status
+        async function toggleTask(id, completed) {
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ completed })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus(`Task ${completed ? 'completed' : 'reopened'}!`);
+                    loadTasks();
+                } else {
+                    showStatus('Error updating task: ' + data.error, true);
+                }
+            } catch (error) {
+                showStatus('API connection error', true);
+            }
+        }
+
+        // Function to delete task
+        async function deleteTask(id) {
+            if (confirm('Are you sure you want to delete this task?')) {
+                try {
+                    const response = await fetch(`${API_BASE}/tasks/${id}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        showStatus('Task successfully deleted!');
+                        loadTasks();
+                    } else {
+                        showStatus('Error deleting task: ' + data.error, true);
+                    }
+                } catch (error) {
+                    showStatus('API connection error', true);
+                }
+            }
+        }
+
+        // Event listeners
+        document.getElementById('taskForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            createTask(title, description);
+        });
+
+        // Load tasks on startup
+        window.addEventListener('load', loadTasks);
+    </script>
+</body>
+</html>
